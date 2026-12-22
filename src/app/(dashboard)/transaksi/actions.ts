@@ -1,6 +1,5 @@
 "use server";
 
-import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireProfile, canEditPeserta, canDeletePeserta } from "@/lib/auth";
@@ -69,7 +68,7 @@ export async function kirimUlangWaAction(formData: FormData): Promise<void> {
     .eq("donasi_id", donasiId);
 
   // Setel ulang status DAN klaim barisnya sekaligus. Kalau dipisah — nol-kan
-  // di sini, klaim menyusul di dalam `after()` — dua klik beruntun akan
+  // di sini, klaim menyusul saat mengirim — dua klik beruntun akan
   // mengirim dua pesan, karena klik kedua menol-kan klaim milik klik pertama
   // yang pengirimannya masih berjalan.
   if (!(await klaimKirimUlang(donasiId))) {
@@ -83,21 +82,21 @@ export async function kirimUlangWaAction(formData: FormData): Promise<void> {
     nomorTT = Number.isFinite(Number(data)) && Number(data) > 0 ? Number(data) : null;
   }
 
-  after(async () => {
-    await sendDonasiWa({
-      donasiId,
-      anggotaId: d.anggota_id,
-      noWhatsapp: d.no_whatsapp ?? "",
-      template: {
-        nomor: formatNomorTT(nomorTT, d.registered_at),
-        nama: d.nama,
-        alamat: d.alamat ?? "",
-        nominal_donasi: d.nominal_donasi,
-        tanggal: formatTanggalIndo(d.registered_at),
-        total_kupon: totalKupon ?? 0,
-      },
-      sudahDiklaim: true,
-    });
+  // Sengaja ditunggu, bukan lewat `after()`: petugas harus langsung melihat
+  // terkirim atau gagal beserta alasannya begitu tombol selesai berputar.
+  await sendDonasiWa({
+    donasiId,
+    anggotaId: d.anggota_id,
+    noWhatsapp: d.no_whatsapp ?? "",
+    template: {
+      nomor: formatNomorTT(nomorTT, d.registered_at),
+      nama: d.nama,
+      alamat: d.alamat ?? "",
+      nominal_donasi: d.nominal_donasi,
+      tanggal: formatTanggalIndo(d.registered_at),
+      total_kupon: totalKupon ?? 0,
+    },
+    sudahDiklaim: true,
   });
 
   revalidatePath("/transaksi");

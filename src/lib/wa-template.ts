@@ -52,7 +52,7 @@ function tebal(nilai: string): string {
 }
 
 /**
- * Lima nilai variabel template `tanda_terima_hut_kwan_kong_2026`, urut {{1}}..{{5}}.
+ * Lima nilai variabel template `tanda_terima_donasi_kwan_kong_2026`, urut {{1}}..{{5}}.
  *
  * Untuk menebalkan sebagian saja, buang `tebal()` pada baris yang tidak perlu.
  */
@@ -162,4 +162,14 @@ export function normalizeWaNumber(raw: string): string | null {
   if (nasional.length < 9 || nasional.length > 12) return null;
 
   return "62" + nasional;
+}
+
+/** Ubah pesan galat mentah dari `wa_log` menjadi alasan yang bisa ditindaklanjuti petugas. */
+export function jelaskanGagalWa(pesan: string | null): string {
+  if (!pesan) return "Alasan tidak tercatat";
+  if (/langganan.*berakhir/i.test(pesan)) return "Langganan crm-wa sudah berakhir. Perpanjang dulu, lalu kirim ulang.";
+  if (/disconnected device/i.test(pesan)) return "Nomor WhatsApp pengirim terputus saat dikirim.";
+  if (/target input invalid/i.test(pesan)) return "Nomor WhatsApp tujuan tidak valid.";
+  if (/132001|template name does not exist/i.test(pesan)) return "Template WhatsApp belum disetujui Meta atau namanya tidak cocok.";
+  return pesan;
 }

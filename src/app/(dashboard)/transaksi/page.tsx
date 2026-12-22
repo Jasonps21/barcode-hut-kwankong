@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, ExternalLink, Pencil, ReceiptText, Search, ShieldCheck, ShieldOff } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,13 +14,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatRupiah, formatTanggalJamWITA } from "@/lib/utils";
 import { hanyaDonasiTerhitung, sumNominalDonasi } from "@/lib/donasi-sum";
 import { pilihKegiatan } from "@/lib/kegiatan";
-import { buildWaMessage, normalizeWaNumber, formatNomorTT, formatTanggalIndo } from "@/lib/wa-template";
+import { buildWaMessage, jelaskanGagalWa, normalizeWaNumber, formatNomorTT, formatTanggalIndo } from "@/lib/wa-template";
 import { kirimUlangWaAction } from "./actions";
 import { toggleKecualikanAction } from "../wa-log/actions";
 import { KuponDetailModal } from "./kupon-detail-modal";
 import { CopyPesanButton } from "./copy-pesan-button";
 
-// Beri ruang waktu untuk pengiriman WA (Kirim Ulang) via `after()` di serverless.
+// Beri ruang waktu untuk pengiriman WA (Kirim Ulang) di serverless.
 export const maxDuration = 60;
 
 interface TransaksiRow {
@@ -147,6 +148,22 @@ export default async function TransaksiPage(props: {
     const target = normalizeWaNumber(p.no_whatsapp);
     if (!target) return null;
     return `https://wa.me/${target}?text=${encodeURIComponent(message)}`;
+  }
+
+  // Alasan gagal terakhir per setoran. `wa_log` tertutup oleh RLS, jadi dibaca
+  // lewat admin client, terbatas pada setoran yang sudah lolos filter di atas.
+  const alasanGagal = new Map<string, string>();
+  const idGagal = rows.filter((r) => r.wa_status === "failed").map((r) => r.id);
+  if (idGagal.length) {
+    const { data: logData } = await createAdminClient()
+      .from("wa_log")
+      .select("donasi_id, error_message")
+      .in("donasi_id", idGagal)
+      .eq("status", "failed")
+      .order("sent_at", { ascending: false });
+    for (const l of (logData ?? []) as Array<{ donasi_id: string; error_message: string | null }>) {
+      if (!alasanGagal.has(l.donasi_id)) alasanGagal.set(l.donasi_id, jelaskanGagalWa(l.error_message));
+    }
   }
 
   // Nomor kupon per setoran — dipakai untuk link WA manual & modal detail kupon.
@@ -334,6 +351,11 @@ export default async function TransaksiPage(props: {
                     </TableCell>
                     <TableCell>
                       {waBadge(p.wa_status)}
+                      {p.wa_status === "failed" && (
+                        <div className="mt-1 max-w-56 whitespace-normal break-words text-xs text-red-600 dark:text-red-400">
+                          {alasanGagal.get(p.id) ?? "Alasan tidak tercatat"}
+                        </div>
+                      )}
                       {p.wa_status === "failed" && p.wa_attempt_count > 0 && (
                         <div className="mt-0.5 text-[10px] text-muted-foreground">{p.wa_attempt_count}x percobaan</div>
                       )}

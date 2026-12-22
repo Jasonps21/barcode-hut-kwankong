@@ -22,7 +22,7 @@ import {
  */
 
 const BASE_URL = (process.env.CRM_WA_BASE_URL ?? "https://crm.byjason.dev").replace(/\/+$/, "");
-const TEMPLATE = process.env.CRM_WA_TEMPLATE ?? "tanda_terima_hut_kwan_kong_2026";
+const TEMPLATE = process.env.CRM_WA_TEMPLATE ?? "tanda_terima_donasi_kwan_kong_2026";
 const LANGUAGE = process.env.CRM_WA_LANGUAGE ?? "id";
 
 /** Meta membatasi 250 percakapan/24 jam. Berhenti di 200 agar tersisa jatah blast manual. */
