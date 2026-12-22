@@ -24,6 +24,7 @@ interface DonasiRingkas {
   nominal_donasi: number | string;
   nomor_tt: number | null;
   registered_at: string;
+  kegiatan_nama: string | null;
 }
 
 /** Ambil satu donasi lewat view, sekaligus cek petugas hanya menyentuh bukunya sendiri. */
@@ -34,7 +35,7 @@ async function ambilDonasiBerizin(
 ): Promise<DonasiRingkas | null> {
   const { data } = await admin
     .from("donasi_lengkap")
-    .select("id, anggota_id, kegiatan_id, kelompok_id, nama, alamat, no_whatsapp, nominal_donasi, nomor_tt, registered_at")
+    .select("id, anggota_id, kegiatan_id, kelompok_id, nama, alamat, no_whatsapp, nominal_donasi, nomor_tt, registered_at, kegiatan_nama")
     .eq("id", donasiId)
     .maybeSingle();
   if (!data) return null;
@@ -93,6 +94,7 @@ export async function kirimUlangWaAction(formData: FormData): Promise<void> {
       nama: d.nama,
       alamat: d.alamat ?? "",
       nominal_donasi: d.nominal_donasi,
+      kegiatan: d.kegiatan_nama ?? "",
       tanggal: formatTanggalIndo(d.registered_at),
       total_kupon: totalKupon ?? 0,
     },

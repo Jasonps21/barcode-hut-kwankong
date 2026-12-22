@@ -6,6 +6,8 @@ export interface WaTemplateInput {
   nama: string;
   alamat: string;
   nominal_donasi: number | string;
+  /** Nama kegiatan setoran ini, bukan kegiatan yang sedang aktif. */
+  kegiatan: string;
   tanggal: string;
   /** Hanya dipakai pesan manual (wa.me). Template resmi Meta tidak mengirim jumlah kupon. */
   total_kupon?: number;
@@ -52,7 +54,7 @@ function tebal(nilai: string): string {
 }
 
 /**
- * Lima nilai variabel template `tanda_terima_donasi_kwan_kong_2026`, urut {{1}}..{{5}}.
+ * Enam nilai variabel template `tanda_terima_donasi_kwan_kong`, urut {{1}}..{{6}}.
  *
  * Untuk menebalkan sebagian saja, buang `tebal()` pada baris yang tidak perlu.
  */
@@ -60,6 +62,7 @@ export function buildTemplateParams(input: WaTemplateInput): string[] {
   return [
     tebal(sanitizeWaParam(input.nomor)),
     tebal(sanitizeWaParam(formatNominalTemplate(input.nominal_donasi))),
+    tebal(sanitizeWaParam(input.kegiatan)),
     tebal(sanitizeWaParam(input.nama)),
     tebal(sanitizeWaParam(input.alamat)),
     tebal(sanitizeWaParam(input.tanggal)),
@@ -69,7 +72,6 @@ export function buildTemplateParams(input: WaTemplateInput): string[] {
 const SEP = "..........................";
 
 export function buildWaMessage(input: WaTemplateInput): string {
-  const kegiatan = process.env.NEXT_PUBLIC_EVENT_NAME ?? "HUT Kwan Ping";
   const nominal = Number(String(input.nominal_donasi ?? "").replace(/[^\d]/g, "")) || 0;
   const kata = terbilang(nominal);
   const nominalText = kata
@@ -84,7 +86,7 @@ ${SEP}
 Telah diterima : ${nominalText}
 ${SEP}
 
-Untuk kegiatan : ${kegiatan}
+Untuk kegiatan : ${input.kegiatan}
 ${SEP}
 
 Dari : ${input.nama}

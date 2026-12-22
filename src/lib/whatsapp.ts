@@ -14,7 +14,7 @@ import {
  *
  * Meta hanya menerima TEMPLATE yang sudah disetujui untuk pesan yang dimulai
  * bisnis, jadi isi pesan tidak lagi disusun di sini — yang dikirim hanya nilai
- * kelima variabelnya (lihat `buildTemplateParams`).
+ * keenam variabelnya (lihat `buildTemplateParams`).
  *
  * Satu tanda terima = satu baris `donasi`. Status kirim, klaim, dan nomor TT
  * menempel di donasi; tanda "jangan kirim" menempel di `anggota` karena yang
@@ -22,7 +22,7 @@ import {
  */
 
 const BASE_URL = (process.env.CRM_WA_BASE_URL ?? "https://crm.byjason.dev").replace(/\/+$/, "");
-const TEMPLATE = process.env.CRM_WA_TEMPLATE ?? "tanda_terima_donasi_kwan_kong_2026";
+const TEMPLATE = process.env.CRM_WA_TEMPLATE ?? "tanda_terima_donasi_kwan_kong";
 const LANGUAGE = process.env.CRM_WA_LANGUAGE ?? "id";
 
 /** Meta membatasi 250 percakapan/24 jam. Berhenti di 200 agar tersisa jatah blast manual. */
@@ -375,6 +375,7 @@ interface PendingDonasi {
   nominal_donasi: number | string;
   nomor_tt: number | null;
   registered_at: string | null;
+  kegiatan_nama: string | null;
 }
 
 /**
@@ -392,7 +393,7 @@ export async function processPendingWa(limit = BATCH): Promise<{ processed: numb
 
   const { data } = await admin
     .from("donasi_lengkap")
-    .select("id, anggota_id, nama, alamat, no_whatsapp, nominal_donasi, nomor_tt, registered_at")
+    .select("id, anggota_id, nama, alamat, no_whatsapp, nominal_donasi, nomor_tt, registered_at, kegiatan_nama")
     .eq("wa_status", "pending")
     // Baris ber-attempt > 0 tidak akan lolos klaim; jangan habiskan jatah batch.
     .eq("wa_attempt_count", 0)
@@ -431,6 +432,7 @@ export async function processPendingWa(limit = BATCH): Promise<{ processed: numb
       nama: p.nama,
       alamat: p.alamat ?? "",
       nominal_donasi: p.nominal_donasi,
+      kegiatan: p.kegiatan_nama ?? "",
       tanggal: formatTanggalIndo(p.registered_at),
     });
 

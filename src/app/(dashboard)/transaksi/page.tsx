@@ -26,7 +26,7 @@ export const maxDuration = 60;
 interface TransaksiRow {
   id: string; anggota_id: string; nama: string; no_whatsapp: string;
   nominal_donasi: number | string; metode_bayar: string | null;
-  nomor_tt: number | null; registered_at: string | null;
+  nomor_tt: number | null; registered_at: string | null; kegiatan_nama: string | null;
   wa_status: string; wa_sent_at: string | null; wa_attempt_count: number;
   wa_dikecualikan: boolean | null; wa_alasan_kecuali: string | null;
   kelompok_id: string; kelompok: { nama: string } | null; alamat: string;
@@ -68,7 +68,7 @@ export default async function TransaksiPage(props: {
     supabase
       .from("donasi_lengkap")
       .select(
-        "id, anggota_id, nama, no_whatsapp, alamat, nominal_donasi, metode_bayar, nomor_tt, registered_at, wa_status, wa_sent_at, wa_attempt_count, wa_dikecualikan, wa_alasan_kecuali, kelompok_id, kelompok:kelompok_id(nama)",
+        "id, anggota_id, nama, no_whatsapp, alamat, nominal_donasi, metode_bayar, nomor_tt, registered_at, kegiatan_nama, wa_status, wa_sent_at, wa_attempt_count, wa_dikecualikan, wa_alasan_kecuali, kelompok_id, kelompok:kelompok_id(nama)",
         { count: "exact" },
       )
       .order("registered_at", { ascending: false, nullsFirst: false })
@@ -139,6 +139,7 @@ export default async function TransaksiPage(props: {
       nomor: formatNomorTT(p.nomor_tt, p.registered_at),
       nama: p.nama, alamat: p.alamat,
       nominal_donasi: p.nominal_donasi,
+      kegiatan: p.kegiatan_nama ?? "",
       tanggal: formatTanggalIndo(p.registered_at),
       total_kupon: totalKupon,
     });
