@@ -1,4 +1,8 @@
+"use client";
+
 import * as React from "react";
+import { useFormStatus } from "react-dom";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Variant = "default" | "secondary" | "outline" | "ghost" | "destructive" | "link";
@@ -25,18 +29,32 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   size?: Size;
 }
 
+/**
+ * Tombol `type="submit"` otomatis terkunci dan berputar selama server action
+ * formulirnya berjalan, jadi setiap simpan/kirim/hapus langsung ada tanggapan.
+ */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "default", size = "default", ...props }, ref) => (
-    <button
-      ref={ref}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
-        variants[variant],
-        sizes[size],
-        className,
-      )}
-      {...props}
-    />
-  ),
+  ({ className, variant = "default", size = "default", disabled, children, ...props }, ref) => {
+    const { pending } = useFormStatus();
+    const berjalan = pending && props.type === "submit";
+    return (
+      <button
+        ref={ref}
+        disabled={disabled || berjalan}
+        aria-busy={berjalan || undefined}
+        className={cn(
+          "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+          variants[variant],
+          sizes[size],
+          berjalan && "[&>svg:not(:first-child)]:hidden",
+          className,
+        )}
+        {...props}
+      >
+        {berjalan && <Loader2 className="animate-spin" />}
+        {children}
+      </button>
+    );
+  },
 );
 Button.displayName = "Button";

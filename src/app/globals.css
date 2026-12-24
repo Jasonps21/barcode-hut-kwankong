@@ -88,6 +88,30 @@
   .kilat-hasil { animation: none; }
 }
 
+/* Penanda memuat. Ditunda sebentar supaya perpindahan yang cepat tidak berkedip. */
+@keyframes muncul-memuat { from { opacity: 0; } to { opacity: 1; } }
+.muncul-memuat { animation: muncul-memuat 150ms ease-out 120ms both; }
+
+@keyframes garis-memuat {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(300%); }
+}
+.garis-memuat { width: 35%; animation: garis-memuat 1.1s ease-in-out infinite; }
+
+@keyframes kerangka {
+  from { background-position: 150% 0; }
+  to   { background-position: -50% 0; }
+}
+.kerangka {
+  background: linear-gradient(100deg, oklch(0.95 0.006 165) 35%, oklch(0.985 0.004 165) 50%, oklch(0.95 0.006 165) 65%) 0 0 / 200% 100%;
+  animation: kerangka 1.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garis-memuat { width: 100%; animation: none; }
+  .kerangka { animation: none; }
+}
+
 html, body { height: 100%; }
 body {
   background: var(--background);

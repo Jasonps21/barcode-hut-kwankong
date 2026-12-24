@@ -31,18 +31,19 @@ function PermToggle({ userId, perm, value, label }: { userId: string; perm: "edi
       <input type="hidden" name="user_id" value={userId} />
       <input type="hidden" name="perm" value={perm} />
       <input type="hidden" name="value" value={String(!value)} />
-      <button
+      <Button
         type="submit"
+        variant="ghost"
         title={value ? `Klik untuk mencabut izin ${label}` : `Klik untuk memberi izin ${label}`}
         className={cn(
-          "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors [&_svg]:size-3.5",
+          "h-auto gap-1 border px-2 py-1 text-xs [&_svg]:size-3.5",
           value
             ? "border-transparent bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-400"
             : "bg-background text-muted-foreground hover:bg-accent",
         )}
       >
         {value ? <Check /> : <X />} {label}
-      </button>
+      </Button>
     </form>
   );
 }

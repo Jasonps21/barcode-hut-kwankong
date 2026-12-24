@@ -1,6 +1,7 @@
 import { Save, Trash2 } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -88,13 +89,14 @@ export default async function JenisUsahaPage(props: {
                       <form action={updateJenisUsahaAction} className="flex items-center gap-2">
                         <input type="hidden" name="jenis_usaha_id" value={r.id} />
                         <Input name="nama" defaultValue={r.nama} className="h-8 w-full sm:w-56" required />
-                        <button
+                        <Button
                           type="submit"
                           title="Simpan perubahan nama"
-                          className="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium shadow-sm transition-colors hover:bg-accent [&_svg]:size-3.5"
+                          variant="outline"
+                          size="sm"
                         >
                           <Save /> Simpan
-                        </button>
+                        </Button>
                       </form>
                     </TableCell>
                     <TableCell className="text-right">{used}</TableCell>

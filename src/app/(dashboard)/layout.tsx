@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { Package } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
+import { NavProgress } from "@/components/layout/nav-progress";
 import { NAMA_APLIKASI } from "@/lib/app";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -21,6 +23,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="flex min-h-screen bg-muted/30">
+      <Suspense>
+        <NavProgress />
+      </Suspense>
       <aside className="hidden w-64 shrink-0 border-r bg-background md:flex md:flex-col">
         <div className="flex h-14 items-center gap-2 border-b px-4">
           <Package className="h-5 w-5 text-primary" />
