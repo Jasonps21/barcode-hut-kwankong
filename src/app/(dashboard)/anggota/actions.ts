@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireProfile, canEditPeserta } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { catatDonasi, tanggalSetor } from "@/lib/donasi";
+import { catatDonasi, keteranganKirimWa, tanggalSetor } from "@/lib/donasi";
 import { hanziToPinyin } from "@/lib/pinyin";
 import { sanitizeWaParam } from "@/lib/wa-template";
 import { PREFIX_ALASAN_OTOMATIS } from "@/lib/whatsapp";
@@ -247,7 +247,8 @@ export async function createAnggotaAction(
     success:
       `Anggota "${anggota.nama}" tersimpan dengan setoran ${new Intl.NumberFormat("id-ID").format(nominal)}` +
       (hasil.jumlahKupon ? ` dan ${hasil.jumlahKupon} kupon` : "") +
-      ".",
+      "." +
+      keteranganKirimWa(hasil.wa),
   };
 }
 
@@ -390,7 +391,8 @@ export async function tambahDonasiAction(
       `Donasi ${new Intl.NumberFormat("id-ID").format(nominal)} untuk ${anggota.nama} tersimpan di ${kegiatan.nama}` +
       (hasil.nomorTT ? ` (No. TT ${hasil.nomorTT})` : "") +
       (hasil.jumlahKupon ? ` dengan ${hasil.jumlahKupon} kupon` : "") +
-      ".",
+      "." +
+      keteranganKirimWa(hasil.wa),
   };
 }
 

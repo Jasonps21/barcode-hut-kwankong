@@ -1,6 +1,9 @@
 import "server-only";
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { uploadBukti } from "@/lib/bukti";
+import { sendDonasiWa } from "@/lib/whatsapp";
+import { formatNomorTT, formatTanggalIndo, normalizeWaNumber } from "@/lib/wa-template";
 import type { Kegiatan, Profile } from "@/types/database";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -18,8 +21,11 @@ export interface InputDonasi {
   kupon: string[];
 }
 
+/** Nasib tanda terima WA sesaat setelah setoran tersimpan. */
+export type StatusKirimWa = "dikirim" | "tanpa_nomor" | "nomor_tidak_valid" | "dikecualikan" | "gagal_antre";
+
 export type HasilDonasi =
-  | { ok: true; donasiId: string; nomorTT: number | null; jumlahKupon: number }
+  | { ok: true; donasiId: string; nomorTT: number | null; jumlahKupon: number; wa: StatusKirimWa }
   | { ok: false; error: string };
 
 /**
@@ -30,12 +36,12 @@ export type HasilDonasi =
  *   1. kupon divalidasi SEBELUM donasi dibuat (tidak ada donasi menggantung),
  *   2. kupon diklaim dengan syarat `status = available` diulang di UPDATE
  *      (dua petugas tidak bisa merebut kupon yang sama),
- *   3. nomor tanda terima diambil dari counter kegiatan.
+ *   3. nomor tanda terima diambil dari counter kegiatan,
+ *   4. tanda terima WA dikirim PALING AKHIR, jadi setoran yang gagal disimpan
+ *      tidak pernah menghasilkan pesan.
  *
- * Tanda terima WA TIDAK dikirim otomatis. Setoran disimpan berstatus
- * `not_sent` — di luar jangkauan cron, yang hanya mengambil `pending` — dan
- * dikirim manual lewat tombol "Kirim Ulang" di halaman Transaksi atau
- * diantrekan dari halaman Log WhatsApp bila memang diperlukan.
+ * Setoran lahir berstatus `not_sent` (di luar jangkauan cron) dan tetap begitu
+ * bila nomornya kosong, tidak valid, atau anggotanya dikecualikan.
  */
 export async function catatDonasi(
   admin: AdminClient,
@@ -134,7 +140,75 @@ export async function catatDonasi(
   const { data: ttData } = await admin.rpc("assign_nomor_tt_donasi", { p_donasi_id: donasiId });
   const nomorTT = Number.isFinite(Number(ttData)) && Number(ttData) > 0 ? Number(ttData) : null;
 
-  return { ok: true, donasiId, nomorTT, jumlahKupon: kupons.length };
+  const wa = await kirimTandaTerima(admin, donasiId, nomorTT, input);
+
+  return { ok: true, donasiId, nomorTT, jumlahKupon: kupons.length, wa };
+}
+
+/**
+ * Antrekan lalu kirim tanda terima untuk setoran yang SUDAH tersimpan utuh.
+ *
+ * Barisnya dijadikan `pending` dulu, baru dikirim lewat `after()` supaya
+ * petugas tidak menunggu API WhatsApp. Kalau fungsinya mati sebelum sempat
+ * mengirim atau jatah 24 jam habis, cron harian yang menyusulkannya.
+ */
+async function kirimTandaTerima(
+  admin: AdminClient,
+  donasiId: string,
+  nomorTT: number | null,
+  { anggota, kegiatan, nominal, tanggal }: InputDonasi,
+): Promise<StatusKirimWa> {
+  const noWhatsapp = (anggota.no_whatsapp ?? "").trim();
+  if (!noWhatsapp) return "tanpa_nomor";
+  if (!normalizeWaNumber(noWhatsapp)) return "nomor_tidak_valid";
+
+  const { data, error } = await admin
+    .from("anggota")
+    .select("wa_dikecualikan")
+    .eq("id", anggota.id)
+    .single();
+  if (error || !data) return "gagal_antre";
+  if ((data as { wa_dikecualikan: boolean | null }).wa_dikecualikan) return "dikecualikan";
+
+  const { error: antreErr } = await admin.from("donasi").update({ wa_status: "pending" }).eq("id", donasiId);
+  if (antreErr) return "gagal_antre";
+
+  // Tanpa nomor TT pesannya akan berisi "-". Biarkan `pending`: cron meminta
+  // nomornya lagi sebelum mengirim.
+  if (nomorTT) {
+    after(async () => {
+      try {
+        await sendDonasiWa({
+          donasiId,
+          anggotaId: anggota.id,
+          noWhatsapp,
+          template: {
+            nomor: formatNomorTT(nomorTT, tanggal),
+            nama: anggota.nama,
+            alamat: anggota.alamat ?? "",
+            nominal_donasi: nominal,
+            kegiatan: kegiatan.nama,
+            tanggal: formatTanggalIndo(tanggal),
+          },
+        });
+      } catch (e) {
+        console.error("Gagal mengirim tanda terima WA", donasiId, e);
+      }
+    });
+  }
+
+  return "dikirim";
+}
+
+/** Kalimat penutup pesan sukses, supaya petugas tahu tanda terimanya dikirim atau tidak. */
+export function keteranganKirimWa(wa: StatusKirimWa): string {
+  switch (wa) {
+    case "dikirim": return " Tanda terima sedang dikirim ke WhatsApp.";
+    case "tanpa_nomor": return " WhatsApp tidak dikirim: anggota belum punya nomor.";
+    case "nomor_tidak_valid": return " WhatsApp tidak dikirim: nomornya tidak valid.";
+    case "dikecualikan": return " WhatsApp tidak dikirim: anggota ditandai jangan kirim.";
+    case "gagal_antre": return " WhatsApp belum dikirim. Kirim dari halaman Transaksi.";
+  }
 }
 
 /**
